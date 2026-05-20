@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  /* Primary accent — Claude orange */
+  --color-accent: #D97757;
+  --color-accent-dark: #B85E3A;
+  --color-accent-bg: #FFF0E8;
+  --color-accent-border: #F0C9B0;
+
+  /* Mountain teal — nature/hike secondary */
+  --color-teal: #1D9E75;
+  --color-teal-bg: #EBF7F3;
+  --color-teal-border: #A8DDD0;
+
+  /* Warm neutral palette — light mode */
+  --color-bg: #FAF7F2;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F5F0EA;
+  --color-border: #E5DDD5;
+  --color-border-light: #EDE8E2;
+
+  /* Text */
+  --color-text: #2C1A0E;
+  --color-text-2: #7A6555;
+  --color-text-3: #B5A497;
+  --color-text-4: #CFC4BA;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #FAF7F2;
+  color: #2C1A0E;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  background: #FAF7F2;
+}
+
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes milestone-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #D9775730; }
+  50% { box-shadow: 0 0 0 10px #D9775700; }
+}
+
+.milestone-glow {
+  animation: milestone-pulse 2s ease-in-out 3;
+}
+
+#confetti-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
