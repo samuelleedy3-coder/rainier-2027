@@ -91,5 +91,27 @@ export function useWorkouts() {
     })
   }
 
-  return { completions, getState, cycleDay, weekStats, rollingWeeks, reload: load }
+  // Profile-aware: marks only the current user as done (non-destructive to other's state)
+  const markDone = async (dateStr, profile, phase, weekNumber, sessionType) => {
+    const cur = getState(dateStr)
+    if (cur === profile || cur === 'both') return cur // already done
+
+    const newState = cur === 'none' ? profile : 'both'
+
+    if (isSupabaseConfigured) {
+      await supabase.from('workout_completions').upsert(
+        { user_name: profile, date: dateStr, session_type: sessionType, phase, week_number: weekNumber },
+        { onConflict: 'user_name,date' }
+      )
+      await load()
+    } else {
+      const local = getLocal().filter(c => !(c.date === dateStr && c.user_name === profile))
+      local.push({ user_name: profile, date: dateStr, session_type: sessionType, phase, week_number: weekNumber })
+      saveLocal(local)
+      setCompletions([...local])
+    }
+    return newState
+  }
+
+  return { completions, getState, cycleDay, markDone, weekStats, rollingWeeks, reload: load }
 }

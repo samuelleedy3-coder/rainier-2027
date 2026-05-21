@@ -1,42 +1,83 @@
 import { useState } from 'react'
 import { getCurrentPhaseInfo, getWeekStart, getWeekDates, toDateStr, DAY_NAMES_LONG } from '../lib/phases'
 import { WEEKLY_TEMPLATES } from '../data/weeklyTemplates'
-import { BOTH_DONE_EGGS, REST_DAY_EGGS, randomFrom, maybeEasterEgg } from '../data/messages'
+import { BOTH_DONE_EGGS, maybeEasterEgg } from '../data/messages'
 import SessionPill from '../components/SessionPill'
 import Confetti from '../components/Confetti'
 
-const STATE_LABELS = {
-  none:   { label: 'Mark done', text: '#B5A497' },
-  olivia: { label: '🐋 Olivia done', text: '#4A90C4' },
-  sam:    { label: '🐨 Sam done', text: '#4AAE74' },
-  both:   { label: null, text: '#D97757' },
+const PROFILE_META = {
+  olivia: { icon: '🐋', name: 'Olivia', color: '#4A90C4', bg: '#EBF4FF', border: '#C5D9F0' },
+  sam:    { icon: '🐨', name: 'Sam',    color: '#4AAE74', bg: '#EBF5EE', border: '#B8DCC0' },
 }
 
-function DayCard({ date, dayIndex, template, state, onTap, isToday }) {
+function DayCard({ date, dayIndex, template, state, profile, onTap, isToday }) {
   const [tapping, setTapping] = useState(false)
   if (!template) return null
 
-  const stateInfo = STATE_LABELS[state]
-  const bothMessage = state === 'both'
-    ? (maybeEasterEgg(BOTH_DONE_EGGS) ?? '✓ Both done!')
-    : null
-  const restMessage = template.type === 'rest'
-    ? maybeEasterEgg(REST_DAY_EGGS)
-    : null
+  const me = PROFILE_META[profile]
+  const otherProfile = profile === 'olivia' ? 'sam' : 'olivia'
+  const other = PROFILE_META[otherProfile]
+
+  const myDone = state === profile || state === 'both'
+  const otherDone = state === otherProfile || state === 'both'
+  const bothDone = state === 'both'
+
+  const myWorkout = template[profile]
+  const isRest = template.type === 'rest'
 
   const handleTap = async () => {
+    if (myDone) return // already done, no action
     setTapping(true)
     await onTap()
     setTapping(false)
   }
 
-  const borderColor = isToday ? '#D9775780' : state === 'both' ? '#D9775730' : '#E5DDD5'
+  const borderColor = bothDone
+    ? '#D9775740'
+    : isToday
+    ? '#D9775780'
+    : '#E5DDD5'
 
-  const btnBg =
-    state === 'olivia' ? '#EBF4FF' :
-    state === 'sam'    ? '#EBF5EE' :
-    state === 'both'   ? '#FFF0E8' :
-    '#F5F0EA'
+  // Button appearance
+  const btnContent = () => {
+    if (bothDone) {
+      const egg = maybeEasterEgg(BOTH_DONE_EGGS)
+      return {
+        label: egg ?? '✓ Both done!',
+        bg: '#FFF0E8',
+        border: '#F0C9B0',
+        color: '#D97757',
+        clickable: false,
+      }
+    }
+    if (myDone) {
+      return {
+        label: `✓ You're done — waiting on ${other.icon} ${other.name}`,
+        bg: me.bg,
+        border: me.border,
+        color: me.color,
+        clickable: false,
+      }
+    }
+    if (otherDone) {
+      return {
+        label: `${other.icon} ${other.name}'s done — add yours!`,
+        bg: other.bg,
+        border: other.border,
+        color: other.color,
+        clickable: true,
+      }
+    }
+    return {
+      label: '○ Mark done',
+      bg: '#F5F0EA',
+      border: '#E5DDD5',
+      color: '#B5A497',
+      clickable: true,
+    }
+  }
+
+  const btn = btnContent()
 
   return (
     <div className="rounded-2xl border overflow-hidden" style={{ background: '#FFFFFF', borderColor }}>
@@ -62,41 +103,30 @@ function DayCard({ date, dayIndex, template, state, onTap, isToday }) {
         <SessionPill type={template.type} />
       </div>
 
-      {/* Rest day */}
-      {template.type === 'rest' ? (
+      {/* Workout or rest */}
+      {isRest ? (
         <div className="px-4 pb-4 text-sm" style={{ color: '#7A6555' }}>
-          {restMessage ?? 'Rest up — recovery is training.'}
+          Rest day — recovery is training.
         </div>
       ) : (
         <>
-          {/* Workout descriptions */}
-          <div className="px-4 pb-3 space-y-2">
-            <div className="flex gap-2 items-start">
-              <span className="text-xs mt-0.5 flex-shrink-0">🐋</span>
-              <p className="text-xs leading-relaxed" style={{ color: '#7A6555' }}>{template.olivia}</p>
-            </div>
-            <div className="flex gap-2 items-start">
-              <span className="text-xs mt-0.5 flex-shrink-0">🐨</span>
-              <p className="text-xs leading-relaxed" style={{ color: '#7A6555' }}>{template.sam}</p>
-            </div>
+          <div className="px-4 pb-3">
+            <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>{myWorkout}</p>
           </div>
 
-          {/* Completion button */}
           <button
             onClick={handleTap}
-            disabled={tapping}
-            className="w-full flex items-center justify-center gap-2 py-3 border-t transition-all active:scale-95 rounded-b-2xl"
-            style={{ background: btnBg, borderColor: '#EDE8E2' }}
+            disabled={tapping || !btn.clickable}
+            className="w-full flex items-center justify-center py-3 border-t transition-all active:scale-95 rounded-b-2xl"
+            style={{
+              background: btn.bg,
+              borderColor: btn.border,
+              cursor: btn.clickable ? 'pointer' : 'default',
+            }}
           >
-            {state === 'both' ? (
-              <span className="text-sm font-semibold" style={{ color: stateInfo.text }}>
-                {bothMessage}
-              </span>
-            ) : (
-              <span className="text-sm font-semibold" style={{ color: stateInfo.text }}>
-                {state === 'none' ? '○ ' : ''}{stateInfo.label}
-              </span>
-            )}
+            <span className="text-sm font-semibold" style={{ color: btn.color }}>
+              {btn.label}
+            </span>
           </button>
         </>
       )}
@@ -104,7 +134,7 @@ function DayCard({ date, dayIndex, template, state, onTap, isToday }) {
   )
 }
 
-export default function WeeklyPlan({ workouts }) {
+export default function WeeklyPlan({ profile, workouts }) {
   const [confetti, setConfetti] = useState(0)
   const [weekOffset, setWeekOffset] = useState(0)
 
@@ -124,8 +154,9 @@ export default function WeeklyPlan({ workouts }) {
 
   const handleTap = async (date, dayIndex) => {
     const dateStr = toDateStr(date)
-    const next = await workouts.cycleDay(
+    const next = await workouts.markDone(
       dateStr,
+      profile,
       phaseInfo.key,
       phaseInfo.weekNumber,
       template[dayIndex]?.type ?? 'rest'
@@ -141,7 +172,7 @@ export default function WeeklyPlan({ workouts }) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: '#2C1A0E' }}>Weekly Plan</h1>
-          <p className="text-sm" style={{ color: '#7A6555' }}>{phaseInfo.name} · schvitz time 🐋🐨</p>
+          <p className="text-sm" style={{ color: '#7A6555' }}>{phaseInfo.name} · Week {phaseInfo.weekInPhase}</p>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -184,6 +215,7 @@ export default function WeeklyPlan({ workouts }) {
               dayIndex={i}
               template={template?.[i]}
               state={workouts.getState(dateStr)}
+              profile={profile}
               isToday={dateStr === todayStr}
               onTap={() => handleTap(date, i)}
             />

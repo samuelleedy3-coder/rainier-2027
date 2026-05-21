@@ -21,7 +21,7 @@ export default function App() {
   const screen = () => {
     switch (tab) {
       case 'dashboard':  return <Dashboard profile={profile} workouts={workouts} hikes={hikes} />
-      case 'week':       return <WeeklyPlan workouts={workouts} />
+      case 'week':       return <WeeklyPlan profile={profile} workouts={workouts} />
       case 'progress':   return <Progress workouts={workouts} hikes={hikes} />
       case 'logistics':  return <Logistics />
       case 'settings':   return <Reminders profile={profile} onSwitchProfile={reset} />
