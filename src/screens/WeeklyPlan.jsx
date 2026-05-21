@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { getCurrentPhaseInfo, getWeekStart } from '../lib/phases'
 import { WEEKLY_TEMPLATES } from '../data/weeklyTemplates'
 import SessionPill from '../components/SessionPill'
@@ -21,6 +21,9 @@ function CompletionSheet({ slot, profile, onClose, onConfirm }) {
   const [mode, setMode] = useState(null) // null | 'suggested' | 'custom'
   const [customText, setCustomText] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [dragY, setDragY] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const dragStartY = useRef(0)
 
   const suggested = slot[profile]
 
@@ -29,19 +32,50 @@ function CompletionSheet({ slot, profile, onClose, onConfirm }) {
     await onConfirm(notes)
   }
 
+  const onTouchStart = (e) => {
+    dragStartY.current = e.touches[0].clientY
+    setDragging(true)
+  }
+  const onTouchMove = (e) => {
+    const delta = e.touches[0].clientY - dragStartY.current
+    if (delta > 0) setDragY(delta)
+  }
+  const onTouchEnd = () => {
+    setDragging(false)
+    if (dragY > 120) {
+      onClose()
+    } else {
+      setDragY(0)
+    }
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end"
-      style={{ background: 'rgba(0,0,0,0.4)' }}
+      style={{ background: `rgba(0,0,0,${Math.max(0, 0.4 - dragY / 400)})` }}
       onClick={onClose}
     >
       <div
-        className="w-full rounded-t-3xl flex flex-col gap-4 px-6 pt-4 pb-10"
-        style={{ background: '#FAF7F2', maxHeight: '88vh', overflowY: 'auto' }}
+        className="w-full rounded-t-3xl flex flex-col gap-4 px-6 pt-4"
+        style={{
+          background: '#FAF7F2',
+          maxHeight: '88dvh',
+          overflowY: 'auto',
+          paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))',
+          transform: `translateY(${dragY}px)`,
+          transition: dragging ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Drag handle */}
-        <div className="w-12 h-1 rounded-full mx-auto flex-shrink-0 mt-1" style={{ background: '#E5DDD5' }} />
+        {/* Drag handle — full-width touch target */}
+        <div
+          className="flex justify-center pt-1 pb-2 -mx-6 cursor-grab active:cursor-grabbing flex-shrink-0"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        >
+          <div className="w-12 h-1 rounded-full" style={{ background: '#E5DDD5' }} />
+        </div>
 
         {/* Session type header */}
         <div className="flex items-center gap-3">
