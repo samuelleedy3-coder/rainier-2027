@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { getCurrentPhaseInfo, getWeekStart } from '../lib/phases'
 import { WEEKLY_TEMPLATES } from '../data/weeklyTemplates'
 import SessionPill from '../components/SessionPill'
@@ -303,13 +304,14 @@ export default function WeeklyPlan({ profile, workouts }) {
     <div className="screen-content px-4 pt-5 pb-4 flex flex-col gap-4">
       <Confetti trigger={confetti} />
 
-      {activeSheet !== null && slots[activeSheet] && (
+      {activeSheet !== null && slots[activeSheet] && createPortal(
         <CompletionSheet
           slot={slots[activeSheet]}
           profile={profile}
           onClose={() => setActiveSheet(null)}
           onConfirm={handleConfirm}
-        />
+        />,
+        document.body
       )}
 
       {/* Header + week nav */}
