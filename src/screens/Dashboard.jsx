@@ -4,7 +4,6 @@ import { WEEKLY_TEMPLATES } from '../data/weeklyTemplates'
 import { HIKE_SCHEDULE, getNextMilestone } from '../data/hikeSchedule'
 import { getGreeting, PHASE_INTROS, COUNTDOWN_EGGS, REST_DAY_EGGS, randomFrom, maybeEasterEgg } from '../data/messages'
 import SessionPill from '../components/SessionPill'
-import CompletionRing from '../components/CompletionRing'
 
 const PROFILE_ICONS = { olivia: '🐋', sam: '🐨' }
 
@@ -101,7 +100,8 @@ export default function Dashboard({ profile, workouts, hikes }) {
 
   const template = WEEKLY_TEMPLATES[phaseInfo.key]
   const todayTemplate = template?.[todayDow] ?? null
-  const { pct } = workouts.weekStats(weekDateStrs)
+  const weeklyDone = workouts.weekStats(weekDateStrs).done
+  const weeklyTotal = (template?.length ?? 5) * 2 // 5 slots × 2 people = 10
   const completedIds = hikes.getCompletedIds()
   const nextMilestone = getNextMilestone(completedIds)
   const greeting = useMemo(() => getGreeting(), [])
@@ -129,7 +129,10 @@ export default function Dashboard({ profile, workouts, hikes }) {
             <p className="font-semibold" style={{ color: '#2C1A0E' }}>This Week</p>
             <p className="text-xs mt-0.5" style={{ color: '#7A6555' }}>Sessions done together</p>
           </div>
-          <CompletionRing pct={pct} size={72} strokeWidth={6} />
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl font-bold" style={{ color: '#D97757' }}>{weeklyDone}</span>
+            <span className="text-base font-semibold" style={{ color: '#B5A497' }}>/ {weeklyTotal}</span>
+          </div>
         </div>
         <div className="flex gap-1.5">
           {weekDates.map((d, i) => {

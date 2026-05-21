@@ -133,7 +133,7 @@ export default function Logistics() {
     <div className="flex flex-col h-full overflow-hidden">
       <div className="px-4 pt-5 pb-3 flex-shrink-0">
         <h1 className="text-2xl font-bold" style={{ color: '#2C1A0E' }}>Logistics</h1>
-        <p className="text-sm" style={{ color: '#7A6555' }}>No kvetching — just checking things off 🐋🐨</p>
+        <p className="text-sm" style={{ color: '#7A6555' }}>The checklist doesn't climb itself 🐋🐨</p>
       </div>
 
       {/* Category tabs */}

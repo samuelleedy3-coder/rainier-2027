@@ -1,6 +1,7 @@
-// 0=Mon … 6=Sun for each phase
-// Each day: { type, olivia, sam }
-// type drives the color pill; each person sees only their own workout
+// Weekly workout slots — 5 sessions per week, 2 implied rest days
+// Each slot: { type, olivia, sam }
+// Users see only their own workout description in the checklist.
+// They can log any slot on any day of the week — flexibility over prescription.
 
 const T = {
   cardio: 'cardio',
@@ -12,13 +13,6 @@ const T = {
   hike: 'hike',
   rest: 'rest',
 }
-
-// Structure philosophy (Runna/Peloton-inspired):
-// - Hard/easy days alternate — never two hard sessions back to back
-// - Long effort (hike or long run) on Saturday
-// - Mobility/recovery on Sunday
-// - Pack weight only on hike days
-// - Sam: bike not elliptical for cross-training
 
 export const WEEKLY_TEMPLATES = {
   // ── Month 0: Foundation (weeks 1–4) ──────────────────────────────────────────
@@ -37,12 +31,7 @@ export const WEEKLY_TEMPLATES = {
     {
       type: T.stairs,
       olivia: 'Lyon St steps — 3 laps bodyweight, slow and steady',
-      sam: 'Lyon St steps — 3 laps bodyweight, focus on foot placement',
-    },
-    {
-      type: T.cardio,
-      olivia: '30 min easy walk-run, slightly longer run intervals than Monday',
-      sam: '35 min easy bike or 25 min easy jog — whatever feels good',
+      sam: '30 min easy bike or elliptical — low impact aerobic base. No stairs while foot recovers.',
     },
     {
       type: T.yoga,
@@ -54,20 +43,16 @@ export const WEEKLY_TEMPLATES = {
       olivia: '60–90 min easy hike together — flat to moderate, no pack',
       sam: '60–90 min easy hike together — flat to moderate, no pack',
     },
-    {
-      type: T.rest,
-      olivia: 'Rest — light stretching or short walk if you want',
-      sam: 'Rest — light stretching or short walk if you want',
-    },
   ],
 
   // ── Phase 1: Base Building (weeks 5–17) ──────────────────────────────────────
   // Purpose: build aerobic engine, introduce pack, climb-specific strength
+  // SAM FOOT NOTE: Reintroduce Lyon St stairs in Phase 1 week 3 only — 1–2 laps, pain-free only.
   phase1: [
     {
       type: T.cardio,
       olivia: '35–45 min easy run (Zone 2) — add 5 min every 2 weeks',
-      sam: '40–50 min easy run (Zone 2) — conversational pace throughout',
+      sam: 'Start at 20–25 min — walk-run bridge through June (2 min walk / 1 min run). Increase no more than 10% per week. No continuous running until 3 miles pain-free.',
     },
     {
       type: T.strength,
@@ -76,13 +61,8 @@ export const WEEKLY_TEMPLATES = {
     },
     {
       type: T.climbing,
-      olivia: 'Climbing gym 60–75 min — top rope or bouldering V0–V2, grip and footwork focus',
+      olivia: '45–60 min Pilates (reformer or mat) — core stability, single-leg work, hip flexors',
       sam: 'Climbing gym 60–75 min — top rope or bouldering V0–V2',
-    },
-    {
-      type: T.cardio,
-      olivia: '3×8 min tempo intervals with 3 min jog recovery — or Pilates if legs are shot',
-      sam: '4×6 min tempo intervals with 2 min jog recovery — push comfortably hard',
     },
     {
       type: T.pilates,
@@ -94,11 +74,6 @@ export const WEEKLY_TEMPLATES = {
       olivia: '5–8 mi, 1,000–2,000 ft gain — 10 lb pack, add 5 lb every month',
       sam: '5–8 mi, 1,000–2,000 ft gain — 15 lb pack, add 5 lb every month',
     },
-    {
-      type: T.yoga,
-      olivia: '45–60 min recovery yoga — hips, IT band, thoracic spine',
-      sam: 'Rest or 30 min easy walk — full recovery',
-    },
   ],
 
   // ── Phase 2: Load Building (weeks 18–30) ─────────────────────────────────────
@@ -106,7 +81,7 @@ export const WEEKLY_TEMPLATES = {
   phase2: [
     {
       type: T.cardio,
-      olivia: '40–45 min easy run — keep Zone 2, don't push on this day',
+      olivia: '40–45 min easy run — keep Zone 2, no pushing today',
       sam: '50–60 min easy run — building the aerobic base, no heroics',
     },
     {
@@ -120,38 +95,30 @@ export const WEEKLY_TEMPLATES = {
       sam: 'Squat 4×5, deadlift 4×5, pull-ups 4×max, OHP 3×8, plank variations',
     },
     {
-      type: T.cardio,
-      olivia: 'Tempo run: 10 min easy + 20 min tempo + 10 min easy — or Pilates every other week',
-      sam: 'Tempo run: 10 min easy + 25 min tempo + 10 min easy — push the middle section',
-    },
-    {
       type: T.climbing,
-      olivia: 'Climbing gym 75 min — V2–V3, start thinking about lead climbing',
-      sam: 'Upper body + core: pull-ups, rows, face pulls, dead bugs — keep it short and sharp',
+      olivia: '45–60 min Pilates (reformer or mat) — single-leg stability and rotation. Alternate with 60 min recovery yoga every other week.',
+      sam: 'Upper body + core: pull-ups, rows, face pulls, dead bugs — short and sharp',
     },
     {
       type: T.hike,
       olivia: '10–14 mi, 2,500–4,000 ft gain — 20–25 lb pack (progressive)',
       sam: '10–14 mi, 2,500–4,000 ft gain — 25–30 lb pack (progressive)',
     },
-    {
-      type: T.yoga,
-      olivia: '60 min recovery yoga — weekly, non-negotiable',
-      sam: '60–90 min full rest — off feet, eat well',
-    },
   ],
 
   // ── Phase 3: Peak Fitness (weeks 31–43) ──────────────────────────────────────
   // Purpose: peak volume and intensity, simulate summit-day demands
+  // SCHEDULING GUARDRAIL: Hike must always be followed by a full rest day.
+  // Stairs and strength sessions must never fall on consecutive days.
   phase3: [
     {
       type: T.cardio,
-      olivia: '45 min easy Zone 2 run — this is a recovery day despite being Monday',
+      olivia: '45 min easy Zone 2 run — recovery day despite the volume',
       sam: '55–65 min easy run + 4×20s strides at end — stay controlled',
     },
     {
       type: T.stairs,
-      olivia: 'Lyon steps 55–65 min — long sustained effort, no pack, heart rate control',
+      olivia: 'Lyon steps 55–65 min — long sustained effort, heart rate control',
       sam: 'Lyon / Filbert steps 60–70 min — long sustained effort, no pack',
     },
     {
@@ -160,13 +127,8 @@ export const WEEKLY_TEMPLATES = {
       sam: 'Heavy compound: squat 5×3, deadlift 5×3, OHP 3×5, weighted pull-ups 3×5',
     },
     {
-      type: T.cardio,
-      olivia: 'Tempo: 10+20+20+10 OR race-pace 5K — push but don't destroy yourself',
-      sam: '2×3 mi at 10K pace with 4 min rest — this should be hard',
-    },
-    {
       type: T.climbing,
-      olivia: 'Climbing gym — V3–V4, lead climbing intro if ready',
+      olivia: '45–60 min Pilates or yoga — alternate week to week. Hip flexors, rotation, thoracic spine.',
       sam: 'Upper body strength or rest — read your body this week',
     },
     {
@@ -174,15 +136,10 @@ export const WEEKLY_TEMPLATES = {
       olivia: '12–16 mi, 4,000–5,500 ft gain — 25–30 lb pack',
       sam: '12–16 mi, 4,000–5,500 ft gain — 30–35 lb pack',
     },
-    {
-      type: T.yoga,
-      olivia: '60 min recovery yoga — every week through peak phase',
-      sam: 'Full rest — off feet, sleep 8+ hours',
-    },
   ],
 
   // ── Phase 4: Summit Taper (weeks 44+) ────────────────────────────────────────
-  // Purpose: shed fatigue, keep sharp, don't do anything stupid
+  // Purpose: shed fatigue, keep sharp, no heroics
   phase4: [
     {
       type: T.cardio,
@@ -200,11 +157,6 @@ export const WEEKLY_TEMPLATES = {
       sam: 'Lyon steps 25–30 min — easy pace, no pack',
     },
     {
-      type: T.cardio,
-      olivia: '25–30 min easy shakeout run — relaxed, no watch',
-      sam: '30–35 min easy run — relaxed, trust the training',
-    },
-    {
       type: T.yoga,
       olivia: '60 min full-body yoga — hips, spine, ankles, everything',
       sam: '45 min yoga or long stretching session',
@@ -213,11 +165,6 @@ export const WEEKLY_TEMPLATES = {
       type: T.hike,
       olivia: '4–6 mi, 1,000–1,500 ft gain — gear test run with summit layers, 15 lb pack',
       sam: '4–6 mi, 1,000–1,500 ft gain — gear test run with summit layers, 20 lb pack',
-    },
-    {
-      type: T.rest,
-      olivia: 'Rest — completely off feet, hydrate, sleep',
-      sam: 'Rest — completely off feet, hydrate, sleep',
     },
   ],
 }

@@ -69,7 +69,7 @@ export default function Reminders({ profile, onSwitchProfile }) {
       const nick = PROFILE_NICKNAMES[profile]
       scheduleLocalNotification(
         'Road to Rainier ⛰',
-        `Time to schvitz, ${nick}! Check today's session 🐋🐨`,
+        `Time to move, ${nick}! Check today's session 🐋🐨`,
         prefs.notification_time
       )
     }
@@ -109,7 +109,7 @@ export default function Reminders({ profile, onSwitchProfile }) {
       <div className="rounded-2xl border overflow-hidden" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
         <div className="px-4 py-3 border-b" style={{ borderColor: '#EDE8E2' }}>
           <p className="font-semibold text-sm" style={{ color: '#2C1A0E' }}>Workout Reminders</p>
-          <p className="text-xs mt-0.5" style={{ color: '#B5A497' }}>Get nudged so you don't shlep a guilt trip later</p>
+          <p className="text-xs mt-0.5" style={{ color: '#B5A497' }}>Stay on track — a nudge a day keeps the guilt away</p>
         </div>
 
         {permStatus === 'denied' && (
@@ -120,7 +120,7 @@ export default function Reminders({ profile, onSwitchProfile }) {
 
         <Row
           label="Daily reminder"
-          sub="A gentle schvitz nudge each morning"
+          sub="A daily reminder to get after it"
           right={
             permStatus !== 'granted' ? (
               <button onClick={handleEnableNotifications}

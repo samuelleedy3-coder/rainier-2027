@@ -40,18 +40,6 @@ export const LOGISTICS_SEED = [
     priority: 3,
   },
   {
-    id: 'b04',
-    category: 'bookings',
-    item_name: 'Tahoe Ski Weekend #1',
-    owner: 'Both',
-    deadline: '2026-11-01',
-    estimated_cost: 600,
-    actual_cost: null,
-    status: 'not-started',
-    notes: 'Book early December long weekend. Snowshoe day on Sunday.',
-    priority: 4,
-  },
-  {
     id: 'b05',
     category: 'bookings',
     item_name: 'Seattle Flights — Baker Course',
@@ -486,7 +474,7 @@ export const LOGISTICS_SEED = [
     estimated_cost: 2000,
     actual_cost: null,
     status: 'not-started',
-    notes: 'Baker lodging + Ashford Rainier nights + Tahoe + Whitney.',
+    notes: 'Baker lodging + Ashford Rainier nights + Whitney.',
     priority: 5,
   },
   {

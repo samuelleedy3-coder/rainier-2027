@@ -1,142 +1,234 @@
-import { useState } from 'react'
-import { getCurrentPhaseInfo, getWeekStart, getWeekDates, toDateStr, DAY_NAMES_LONG } from '../lib/phases'
+import { useState, useCallback } from 'react'
+import { getCurrentPhaseInfo, getWeekStart } from '../lib/phases'
 import { WEEKLY_TEMPLATES } from '../data/weeklyTemplates'
-import { BOTH_DONE_EGGS, maybeEasterEgg } from '../data/messages'
 import SessionPill from '../components/SessionPill'
 import Confetti from '../components/Confetti'
 
-const PROFILE_META = {
-  olivia: { icon: '🐋', name: 'Olivia', color: '#4A90C4', bg: '#EBF4FF', border: '#C5D9F0' },
-  sam:    { icon: '🐨', name: 'Sam',    color: '#4AAE74', bg: '#EBF5EE', border: '#B8DCC0' },
+const TYPE_LABEL = {
+  cardio:   'Cardio',
+  strength: 'Strength',
+  stairs:   'Stairs',
+  pilates:  'Pilates',
+  yoga:     'Yoga',
+  climbing: 'Climbing',
+  hike:     'Hike',
+  rest:     'Rest',
 }
 
-function DayCard({ date, dayIndex, template, state, profile, onTap, isToday }) {
-  const [tapping, setTapping] = useState(false)
-  if (!template) return null
+// ── Completion bottom sheet ───────────────────────────────────────────────────
 
-  const me = PROFILE_META[profile]
-  const otherProfile = profile === 'olivia' ? 'sam' : 'olivia'
-  const other = PROFILE_META[otherProfile]
+function CompletionSheet({ slot, profile, onClose, onConfirm }) {
+  const [mode, setMode] = useState(null) // null | 'suggested' | 'custom'
+  const [customText, setCustomText] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const myDone = state === profile || state === 'both'
-  const otherDone = state === otherProfile || state === 'both'
-  const bothDone = state === 'both'
+  const suggested = slot[profile]
 
-  const myWorkout = template[profile]
-  const isRest = template.type === 'rest'
-
-  const handleTap = async () => {
-    if (myDone) return // already done, no action
-    setTapping(true)
-    await onTap()
-    setTapping(false)
+  const handleConfirm = async (notes) => {
+    setSubmitting(true)
+    await onConfirm(notes)
   }
-
-  const borderColor = bothDone
-    ? '#D9775740'
-    : isToday
-    ? '#D9775780'
-    : '#E5DDD5'
-
-  // Button appearance
-  const btnContent = () => {
-    if (bothDone) {
-      const egg = maybeEasterEgg(BOTH_DONE_EGGS)
-      return {
-        label: egg ?? '✓ Both done!',
-        bg: '#FFF0E8',
-        border: '#F0C9B0',
-        color: '#D97757',
-        clickable: false,
-      }
-    }
-    if (myDone) {
-      return {
-        label: `✓ You're done — waiting on ${other.icon} ${other.name}`,
-        bg: me.bg,
-        border: me.border,
-        color: me.color,
-        clickable: false,
-      }
-    }
-    if (otherDone) {
-      return {
-        label: `${other.icon} ${other.name}'s done — add yours!`,
-        bg: other.bg,
-        border: other.border,
-        color: other.color,
-        clickable: true,
-      }
-    }
-    return {
-      label: '○ Mark done',
-      bg: '#F5F0EA',
-      border: '#E5DDD5',
-      color: '#B5A497',
-      clickable: true,
-    }
-  }
-
-  const btn = btnContent()
 
   return (
-    <div className="rounded-2xl border overflow-hidden" style={{ background: '#FFFFFF', borderColor }}>
-      {/* Day header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-3">
-        <div className="flex items-center gap-2">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
-            style={{
-              background: isToday ? '#D97757' : '#F5F0EA',
-              color: isToday ? '#FFFFFF' : '#7A6555',
-            }}
-          >
-            {date.getDate()}
-          </div>
-          <div>
-            <p className="text-sm font-semibold" style={{ color: isToday ? '#2C1A0E' : '#7A6555' }}>
-              {DAY_NAMES_LONG[dayIndex]}
+    <div
+      className="fixed inset-0 z-50 flex items-end"
+      style={{ background: 'rgba(0,0,0,0.4)' }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full rounded-t-3xl flex flex-col gap-4 px-6 pt-4 pb-10"
+        style={{ background: '#FAF7F2', maxHeight: '88vh', overflowY: 'auto' }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Drag handle */}
+        <div className="w-12 h-1 rounded-full mx-auto flex-shrink-0 mt-1" style={{ background: '#E5DDD5' }} />
+
+        {/* Session type header */}
+        <div className="flex items-center gap-3">
+          <SessionPill type={slot.type} />
+          <p className="font-bold text-lg" style={{ color: '#2C1A0E' }}>
+            {TYPE_LABEL[slot.type] ?? slot.type}
+          </p>
+        </div>
+
+        {/* Suggested workout */}
+        <div className="rounded-2xl p-4 border" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
+          <p className="text-xs font-bold mb-1.5 tracking-widest uppercase" style={{ color: '#B5A497' }}>
+            Suggested
+          </p>
+          <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>{suggested}</p>
+        </div>
+
+        {/* Step 1: choose mode */}
+        {!mode && (
+          <div className="flex flex-col gap-2.5">
+            <p className="text-sm font-semibold text-center" style={{ color: '#7A6555' }}>
+              How did it go?
             </p>
-            {isToday && <p className="text-xs font-semibold" style={{ color: '#D97757' }}>Today</p>}
+            <button
+              onClick={() => setMode('suggested')}
+              className="w-full py-3.5 rounded-2xl font-bold text-sm active:scale-95 transition-transform border"
+              style={{ background: '#FFF0E8', borderColor: '#F0C9B0', color: '#D97757' }}
+            >
+              ✓ Yep, did the suggested workout!
+            </button>
+            <button
+              onClick={() => setMode('custom')}
+              className="w-full py-3.5 rounded-2xl font-bold text-sm active:scale-95 transition-transform border"
+              style={{ background: '#F5F0EA', borderColor: '#E5DDD5', color: '#7A6555' }}
+            >
+              Did something different
+            </button>
           </div>
-        </div>
-        <SessionPill type={template.type} />
-      </div>
+        )}
 
-      {/* Workout or rest */}
-      {isRest ? (
-        <div className="px-4 pb-4 text-sm" style={{ color: '#7A6555' }}>
-          Rest day — recovery is training.
-        </div>
-      ) : (
-        <>
-          <div className="px-4 pb-3">
-            <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>{myWorkout}</p>
-          </div>
-
+        {/* Step 2a: confirm suggested */}
+        {mode === 'suggested' && (
           <button
-            onClick={handleTap}
-            disabled={tapping || !btn.clickable}
-            className="w-full flex items-center justify-center py-3 border-t transition-all active:scale-95 rounded-b-2xl"
+            onClick={() => handleConfirm(null)}
+            disabled={submitting}
+            className="w-full py-3.5 rounded-2xl font-bold text-sm active:scale-95 transition-all"
             style={{
-              background: btn.bg,
-              borderColor: btn.border,
-              cursor: btn.clickable ? 'pointer' : 'default',
+              background: submitting ? '#E5DDD5' : '#D97757',
+              color: submitting ? '#B5A497' : '#FFFFFF',
             }}
           >
-            <span className="text-sm font-semibold" style={{ color: btn.color }}>
-              {btn.label}
-            </span>
+            {submitting ? 'Logging…' : 'Log it!'}
           </button>
-        </>
-      )}
+        )}
+
+        {/* Step 2b: custom description */}
+        {mode === 'custom' && (
+          <div className="flex flex-col gap-3">
+            <div>
+              <p className="text-sm font-semibold mb-2" style={{ color: '#2C1A0E' }}>
+                What did you do?
+              </p>
+              <textarea
+                value={customText}
+                onChange={e => setCustomText(e.target.value)}
+                placeholder="e.g. 45 min run along the Embarcadero…"
+                autoFocus
+                rows={3}
+                className="w-full rounded-xl p-3 text-sm resize-none focus:outline-none"
+                style={{ background: '#FFFFFF', border: '1px solid #E5DDD5', color: '#2C1A0E' }}
+              />
+            </div>
+            <button
+              onClick={() => handleConfirm(customText.trim() || null)}
+              disabled={submitting}
+              className="w-full py-3.5 rounded-2xl font-bold text-sm active:scale-95 transition-all"
+              style={{
+                background: submitting ? '#E5DDD5' : '#D97757',
+                color: submitting ? '#B5A497' : '#FFFFFF',
+              }}
+            >
+              {submitting ? 'Logging…' : 'Log it!'}
+            </button>
+            <button
+              onClick={() => setMode(null)}
+              className="text-sm text-center py-1"
+              style={{ color: '#B5A497' }}
+            >
+              ← Back
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
+// ── Individual slot card ──────────────────────────────────────────────────────
+
+function SlotCard({ slot, slotIndex, profile, phaseKey, weekNumber, workouts, onTap }) {
+  const state = workouts.getSlotState(phaseKey, weekNumber, slotIndex)
+  const myDone = state === profile || state === 'both'
+  const myRecord = workouts.getSlotRecord(phaseKey, weekNumber, slotIndex, profile)
+
+  // What to show as the "actual" workout body
+  const actualText = myRecord?.notes ?? slot[profile]
+  const didCustom = Boolean(myRecord?.notes)
+
+  if (myDone) {
+    return (
+      <div
+        className="rounded-2xl border overflow-hidden"
+        style={{ background: '#FFFFFF', borderColor: '#E5DDD5', opacity: 0.75 }}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 pt-4 pb-3">
+          <SessionPill type={slot.type} />
+          <div
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
+            style={{ background: '#FFF0E8', color: '#D97757' }}
+          >
+            <span>✓</span>
+            <span>Done</span>
+          </div>
+        </div>
+
+        {/* Actual workout */}
+        <div className="px-4 pb-4">
+          {didCustom ? (
+            <>
+              <p className="text-xs font-semibold mb-1 uppercase tracking-wide" style={{ color: '#B5A497' }}>
+                What you did
+              </p>
+              <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>{actualText}</p>
+            </>
+          ) : (
+            <p className="text-sm leading-relaxed line-through" style={{ color: '#B5A497' }}>
+              {actualText}
+            </p>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="rounded-2xl border overflow-hidden"
+      style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 pt-4 pb-3">
+        <SessionPill type={slot.type} />
+        <div
+          className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold"
+          style={{ background: '#F5F0EA', color: '#CFC4BA' }}
+        >
+          <span>○</span>
+          <span>Pending</span>
+        </div>
+      </div>
+
+      {/* Workout description */}
+      <div className="px-4 pb-3">
+        <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>
+          {slot[profile]}
+        </p>
+      </div>
+
+      {/* Log button */}
+      <button
+        onClick={onTap}
+        className="w-full flex items-center justify-center gap-2 py-3 border-t text-sm font-semibold active:scale-[0.98] transition-transform"
+        style={{ borderColor: '#EDE8E2', background: '#F5F0EA', color: '#7A6555' }}
+      >
+        ○ Log this session
+      </button>
+    </div>
+  )
+}
+
+// ── Main screen ───────────────────────────────────────────────────────────────
+
 export default function WeeklyPlan({ profile, workouts }) {
   const [confetti, setConfetti] = useState(0)
   const [weekOffset, setWeekOffset] = useState(0)
+  const [activeSheet, setActiveSheet] = useState(null)
 
   const now = new Date()
   const baseWeekStart = getWeekStart(now)
@@ -144,47 +236,67 @@ export default function WeeklyPlan({ profile, workouts }) {
   weekStart.setDate(weekStart.getDate() + weekOffset * 7)
 
   const phaseInfo = getCurrentPhaseInfo(weekStart)
-  const template = WEEKLY_TEMPLATES[phaseInfo.key]
-  const weekDates = getWeekDates(weekStart)
+  const slots = WEEKLY_TEMPLATES[phaseInfo.key] ?? []
+  const restDays = 7 - slots.length
 
-  const weekLabel = weekOffset === 0 ? 'This Week'
+  const weekLabel =
+    weekOffset === 0 ? 'This Week'
     : weekOffset === -1 ? 'Last Week'
     : weekOffset === 1 ? 'Next Week'
     : weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-  const handleTap = async (date, dayIndex) => {
-    const dateStr = toDateStr(date)
-    const next = await workouts.markDone(
-      dateStr,
-      profile,
+  const myDoneCount = slots.filter((_, i) => {
+    const s = workouts.getSlotState(phaseInfo.key, phaseInfo.weekNumber, i)
+    return s === profile || s === 'both'
+  }).length
+
+  const handleConfirm = useCallback(async (notes) => {
+    if (activeSheet === null) return
+    const slot = slots[activeSheet]
+    await workouts.markSlotDone(
       phaseInfo.key,
       phaseInfo.weekNumber,
-      template[dayIndex]?.type ?? 'rest'
+      activeSheet,
+      slot.type,
+      profile,
+      notes
     )
-    if (next === 'both') setConfetti(c => c + 1)
-  }
+    setActiveSheet(null)
+    setConfetti(c => c + 1)
+  }, [activeSheet, slots, phaseInfo, profile, workouts])
 
   return (
     <div className="screen-content px-4 pt-5 pb-4 flex flex-col gap-4">
       <Confetti trigger={confetti} />
 
-      {/* Header */}
+      {activeSheet !== null && slots[activeSheet] && (
+        <CompletionSheet
+          slot={slots[activeSheet]}
+          profile={profile}
+          onClose={() => setActiveSheet(null)}
+          onConfirm={handleConfirm}
+        />
+      )}
+
+      {/* Header + week nav */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: '#2C1A0E' }}>Weekly Plan</h1>
-          <p className="text-sm" style={{ color: '#7A6555' }}>{phaseInfo.name} · Week {phaseInfo.weekInPhase}</p>
+          <p className="text-sm" style={{ color: '#7A6555' }}>
+            {phaseInfo.name} · Week {phaseInfo.weekInPhase}
+          </p>
         </div>
         <div className="flex items-center gap-1">
           <button
             onClick={() => setWeekOffset(w => w - 1)}
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-colors active:scale-95"
+            className="w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
             style={{ background: '#F5F0EA', border: '1px solid #E5DDD5', color: '#7A6555' }}
           >
             ‹
           </button>
           <button
             onClick={() => setWeekOffset(0)}
-            className="px-3 h-8 rounded-xl border text-xs font-semibold transition-colors"
+            className="px-3 h-8 rounded-xl border text-xs font-semibold"
             style={{
               background: weekOffset === 0 ? '#FFF0E8' : '#F5F0EA',
               borderColor: weekOffset === 0 ? '#D9775760' : '#E5DDD5',
@@ -195,7 +307,7 @@ export default function WeeklyPlan({ profile, workouts }) {
           </button>
           <button
             onClick={() => setWeekOffset(w => w + 1)}
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-colors active:scale-95"
+            className="w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition-transform"
             style={{ background: '#F5F0EA', border: '1px solid #E5DDD5', color: '#7A6555' }}
           >
             ›
@@ -203,24 +315,53 @@ export default function WeeklyPlan({ profile, workouts }) {
         </div>
       </div>
 
-      {/* Day cards */}
+      {/* Week summary */}
+      <div
+        className="rounded-2xl p-4 border flex items-center justify-between"
+        style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}
+      >
+        <div>
+          <p className="text-xs mb-0.5" style={{ color: '#7A6555' }}>Sessions done</p>
+          <p className="text-2xl font-bold" style={{ color: '#2C1A0E' }}>
+            {myDoneCount}
+            <span className="text-base font-normal ml-1" style={{ color: '#B5A497' }}>
+              / {slots.length}
+            </span>
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-xs mb-0.5" style={{ color: '#7A6555' }}>Rest days</p>
+          <p className="text-2xl font-bold" style={{ color: '#2C1A0E' }}>{restDays}</p>
+        </div>
+      </div>
+
+      {/* Slot checklist */}
       <div className="flex flex-col gap-3">
-        {weekDates.map((date, i) => {
-          const dateStr = toDateStr(date)
-          const todayStr = toDateStr(now)
-          return (
-            <DayCard
-              key={dateStr}
-              date={date}
-              dayIndex={i}
-              template={template?.[i]}
-              state={workouts.getState(dateStr)}
-              profile={profile}
-              isToday={dateStr === todayStr}
-              onTap={() => handleTap(date, i)}
-            />
-          )
-        })}
+        {slots.map((slot, i) => (
+          <SlotCard
+            key={`${phaseInfo.key}-${phaseInfo.weekNumber}-${i}`}
+            slot={slot}
+            slotIndex={i}
+            profile={profile}
+            phaseKey={phaseInfo.key}
+            weekNumber={phaseInfo.weekNumber}
+            workouts={workouts}
+            onTap={() => setActiveSheet(i)}
+          />
+        ))}
+      </div>
+
+      {/* Rest days footer */}
+      <div
+        className="rounded-2xl p-4 border"
+        style={{ background: '#F5F0EA', borderColor: '#E5DDD5' }}
+      >
+        <p className="text-sm font-semibold" style={{ color: '#7A6555' }}>
+          🛌 {restDays} rest days this week
+        </p>
+        <p className="text-xs mt-0.5" style={{ color: '#B5A497' }}>
+          Recovery is training. Sleep, eat, hydrate, repeat.
+        </p>
       </div>
     </div>
   )

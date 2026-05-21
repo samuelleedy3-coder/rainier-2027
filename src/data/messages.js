@@ -34,7 +34,6 @@ export const BOTH_DONE_EGGS = [
   "✓ The two-legged stool holds! 🪑",
   "✓ Mazel tov, Toogers",
   "✓ Henderson & Otis are proud 🐕",
-  "✓ No kvetching — just crushing it",
   "✓ Sunny would do a little spin right now 🐕",
   "✓ The orca surfaces. The koala clings. 🐋🐨",
   "✓ Quendu approves of this 💕",
@@ -75,12 +74,12 @@ export const MILESTONE_EGGS = [
 
 // ── Shown in streak callout ───────────────────────────────────────────────────
 export const STREAK_EGGS = [
-  (n) => `${n} weeks — no kvetching, just results`,
   (n) => `${n}-week streak 🐋🐨`,
   (n) => `${n} weeks and the stool hasn't wobbled once 🪑`,
   (n) => `Otis would like to acknowledge this ${n}-week streak 🐕`,
   (n) => `${n} weeks — time to touch grass at 14,411 ft 🌿`,
   (n) => `${n} weeks — Survivor would have given you immunity 🏝`,
+  (n) => `${n} weeks strong — Quendu is beaming 💕`,
 ]
 
 // ── Footer / about ─────────────────────────────────────────────────────────────

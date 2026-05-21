@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  LineChart, Line, CartesianGrid, Legend,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend,
 } from 'recharts'
 import { getWeekStart, toDateStr, getCurrentPhaseInfo } from '../lib/phases'
 import { HIKE_SCHEDULE } from '../data/hikeSchedule'
@@ -11,9 +10,9 @@ import Confetti from '../components/Confetti'
 
 const ORANGE = '#D97757'
 const TEAL = '#1D9E75'
-const ORCA = '#4A90C4'
-const KOALA = '#4AAE74'
 const GRID = '#EDE8E2'
+const OLIVIA_COLOR = '#4A90C4'
+const SAM_COLOR = '#4AAE74'
 
 const tooltipStyle = {
   backgroundColor: '#FFFFFF',
@@ -75,36 +74,25 @@ export default function Progress({ workouts, hikes }) {
   const now = new Date()
   const phaseInfo = getCurrentPhaseInfo(now)
 
-  // Rolling 8 weeks session data
+  // Rolling 8 weeks session data — slot-based, per person
   const weekData = useMemo(() => {
     return Array.from({ length: 8 }, (_, i) => {
       const ws = getWeekStart(now)
       ws.setDate(ws.getDate() - (7 - i) * 7)
-      const dates = Array.from({ length: 7 }, (_, d) => {
-        const x = new Date(ws); x.setDate(x.getDate() + d); return toDateStr(x)
-      })
-      const done = workouts.weekStats(dates).done
+      const { weekNumber } = getCurrentPhaseInfo(ws)
+      const olivia = workouts.slotCompletions.filter(
+        c => c.user_name === 'olivia' && c.week_number === weekNumber
+      ).length
+      const sam = workouts.slotCompletions.filter(
+        c => c.user_name === 'sam' && c.week_number === weekNumber
+      ).length
       return {
         week: new Date(toDateStr(ws) + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        sessions: done,
+        olivia,
+        sam,
       }
     })
-  }, [workouts, now])
-
-  // Pack weight over completed hikes
-  const packData = useMemo(() => {
-    return HIKE_SCHEDULE
-      .filter(h => hikes.isHikeComplete(h.id) && h.distance > 0)
-      .map(h => {
-        const oLog = hikes.getLog(h.id, 'olivia')
-        const sLog = hikes.getLog(h.id, 'sam')
-        return {
-          name: h.name.replace(/^🏔 /, '').split('—')[0].split(' ').slice(0, 2).join(' '),
-          '🐋 Olivia': oLog?.actual_pack_weight ?? h.packOlivia,
-          '🐨 Sam': sLog?.actual_pack_weight ?? h.packSam,
-        }
-      })
-  }, [hikes])
+  }, [workouts.slotCompletions, now])
 
   // Total elevation banked from completed hikes
   const totalVert = useMemo(() => {
@@ -130,27 +118,26 @@ export default function Progress({ workouts, hikes }) {
   const readinessPct = useMemo(() => {
     const phaseProgress = Math.min(100, Math.round(((phaseInfo.weekInPhase - 1) / (phaseInfo.endWeek - phaseInfo.startWeek + 1)) * 100))
     const recentWeeks = weekData.slice(-4)
-    const avgCompletion = recentWeeks.reduce((s, w) => s + w.sessions, 0) / (4 * 14) * 100
+    // Max 5 slots × 2 people = 10 per week, 4 weeks = 40
+    const avgCompletion = recentWeeks.reduce((s, w) => s + w.olivia + w.sam, 0) / (4 * 10) * 100
     const hikePct = (HIKE_SCHEDULE.filter(h => hikes.isHikeComplete(h.id)).length / HIKE_SCHEDULE.length) * 100
-    return Math.round((phaseProgress * 0.4) + (avgCompletion * 0.4) + (hikePct * 0.2))
+    return Math.round((phaseProgress * 0.4) + (Math.min(100, avgCompletion) * 0.4) + (hikePct * 0.2))
   }, [phaseInfo, weekData, hikes])
 
-  // Joint streak
+  // Joint streak — weeks where both completed 4+ sessions
   const streak = useMemo(() => {
     let count = 0
     for (let i = 7; i >= 0; i--) {
       const ws = getWeekStart(now)
       ws.setDate(ws.getDate() - i * 7)
-      const dates = Array.from({ length: 7 }, (_, d) => {
-        const x = new Date(ws); x.setDate(x.getDate() + d); return toDateStr(x)
-      })
-      const oDone = dates.filter(d => workouts.completions.some(c => c.user_name === 'olivia' && c.date === d)).length
-      const sDone = dates.filter(d => workouts.completions.some(c => c.user_name === 'sam' && c.date === d)).length
-      if (oDone >= 5 && sDone >= 5) count++
+      const { weekNumber } = getCurrentPhaseInfo(ws)
+      const oDone = workouts.slotCompletions.filter(c => c.user_name === 'olivia' && c.week_number === weekNumber).length
+      const sDone = workouts.slotCompletions.filter(c => c.user_name === 'sam' && c.week_number === weekNumber).length
+      if (oDone >= 4 && sDone >= 4) count++
       else if (i < 7) break
     }
     return count
-  }, [workouts.completions])
+  }, [workouts.slotCompletions])
 
   const hikesComplete = HIKE_SCHEDULE.filter(h => hikes.isHikeComplete(h.id)).length
   const phaseWeeks = phaseInfo.endWeek - phaseInfo.startWeek + 1
@@ -190,25 +177,12 @@ export default function Progress({ workouts, hikes }) {
 
       {/* Quick stats */}
       <div className="flex gap-2.5">
-        <StatCard emoji="🗓" label="Sessions logged" value={workouts.completions.length} sub="both climbers" />
-        <StatCard emoji="🐋🐨" label="Joint streak" value={streak} sub={`week${streak !== 1 ? 's' : ''} · both finished`} />
+        <StatCard emoji="🗓" label="Sessions logged" value={workouts.slotCompletions.length} sub="both climbers" />
+        <StatCard emoji="🐋🐨" label="Joint streak" value={streak} sub={`week${streak !== 1 ? 's' : ''} · both at 4+`} />
       </div>
       <div className="flex gap-2.5">
         <StatCard emoji="⛰" label="Vert banked" value={totalVert > 0 ? `${totalVert.toLocaleString()}ft` : '—'} sub="from logged hikes" />
         <StatCard emoji="🥾" label="Trail miles" value={totalMiles > 0 ? `${totalMiles.toFixed(1)}mi` : '—'} sub="completed hikes" />
-      </div>
-
-      {/* Phase progress */}
-      <div>
-        <SectionHeader title={phaseInfo.name} sub={`Week ${phaseInfo.weekInPhase} of ${phaseWeeks} — ${phasePct}% through`} />
-        <div className="rounded-2xl p-4 border" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
-          <div className="rounded-full h-3" style={{ background: '#F5F0EA' }}>
-            <div
-              className="h-3 rounded-full transition-all"
-              style={{ width: `${phasePct}%`, background: ORANGE }}
-            />
-          </div>
-        </div>
       </div>
 
       {/* Hike log link */}
@@ -229,42 +203,30 @@ export default function Progress({ workouts, hikes }) {
 
       {/* Weekly sessions chart */}
       <div>
-        <SectionHeader title="Weekly sessions" sub="Rolling 8 weeks · max 14 combined (🐋 + 🐨)" />
+        <SectionHeader title="Weekly sessions" sub="Rolling 8 weeks · 5 slots each · 🐋 Olivia + 🐨 Sam" />
         <div className="rounded-2xl p-4 border" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
-          <ResponsiveContainer width="100%" height={160}>
+          <ResponsiveContainer width="100%" height={180}>
             <BarChart data={weekData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={GRID} vertical={false} />
               <XAxis dataKey="week" tick={{ fill: '#B5A497', fontSize: 10 }} tickLine={false} axisLine={false} />
-              <YAxis domain={[0, 14]} tick={{ fill: '#B5A497', fontSize: 10 }} tickLine={false} axisLine={false} />
-              <Tooltip contentStyle={tooltipStyle} cursor={{ fill: '#00000008' }} />
-              <Bar dataKey="sessions" fill={ORANGE} radius={[4, 4, 0, 0]} maxBarSize={32} />
+              <YAxis domain={[0, 10]} tick={{ fill: '#B5A497', fontSize: 10 }} tickLine={false} axisLine={false} />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                cursor={{ fill: '#00000008' }}
+                formatter={(value, name) => [value, name === 'olivia' ? '🐋 Olivia' : '🐨 Sam']}
+              />
+              <Legend
+                formatter={name => (
+                  <span style={{ color: '#7A6555', fontSize: 11 }}>
+                    {name === 'olivia' ? '🐋 Olivia' : '🐨 Sam'}
+                  </span>
+                )}
+              />
+              <Bar dataKey="olivia" stackId="a" fill={OLIVIA_COLOR} maxBarSize={32} />
+              <Bar dataKey="sam" stackId="a" fill={SAM_COLOR} radius={[4, 4, 0, 0]} maxBarSize={32} />
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </div>
-
-      {/* Pack weight chart */}
-      <div>
-        <SectionHeader title="Pack weight progression" sub="🐋 Olivia + 🐨 Sam — building load together" />
-        {packData.length < 2 ? (
-          <div className="rounded-2xl p-6 border text-center" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
-            <p className="text-sm" style={{ color: '#7A6555' }}>Log 2+ hikes to see the orca-koala pack weight chart 🐋🐨</p>
-          </div>
-        ) : (
-          <div className="rounded-2xl p-4 border" style={{ background: '#FFFFFF', borderColor: '#E5DDD5' }}>
-            <ResponsiveContainer width="100%" height={180}>
-              <LineChart data={packData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={GRID} />
-                <XAxis dataKey="name" tick={{ fill: '#B5A497', fontSize: 9 }} tickLine={false} axisLine={false} />
-                <YAxis tick={{ fill: '#B5A497', fontSize: 10 }} tickLine={false} axisLine={false} unit="lb" />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Legend wrapperStyle={{ fontSize: 11, color: '#7A6555' }} />
-                <Line type="monotone" dataKey="🐋 Olivia" stroke={ORCA} strokeWidth={2} dot={{ r: 3, fill: ORCA }} />
-                <Line type="monotone" dataKey="🐨 Sam" stroke={KOALA} strokeWidth={2} dot={{ r: 3, fill: KOALA }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        )}
       </div>
 
       {/* Milestones */}
