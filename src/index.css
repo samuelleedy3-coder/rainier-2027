@@ -51,13 +51,16 @@ html, body {
   overflow: hidden;
   position: relative;
   background: #FAF7F2;
+  /* Push content below status bar / Dynamic Island */
+  padding-top: env(safe-area-inset-top);
 }
 
 .screen-content {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: env(safe-area-inset-bottom);
+  /* No safe-area padding here — screen-content sits above the nav bar,
+     not at the screen edge. Bottom nav handles env(safe-area-inset-bottom). */
 }
 
 .bottom-nav {
