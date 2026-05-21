@@ -51,8 +51,9 @@ html, body {
   overflow: hidden;
   position: relative;
   background: #FAF7F2;
-  /* Push content below status bar / Dynamic Island */
+  /* Inset content away from Dynamic Island (top) and home indicator (bottom) */
   padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .screen-content {
@@ -64,7 +65,7 @@ html, body {
 }
 
 .bottom-nav {
-  padding-bottom: env(safe-area-inset-bottom);
+  /* bottom safe area is handled by #root padding-bottom */
 }
 
 @keyframes milestone-pulse {
