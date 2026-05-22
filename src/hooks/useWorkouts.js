@@ -227,6 +227,58 @@ export function useWorkouts() {
     return profile
   }, [slotCompletions, getSlotState, loadSlots, load])
 
+  // Returns all bonus workouts logged by a profile this week (slot_index >= 100)
+  const getBonusWorkouts = useCallback((phase, weekNumber, profile) => {
+    return slotCompletions
+      .filter(c =>
+        c.user_name === profile &&
+        c.phase === phase &&
+        c.week_number === weekNumber &&
+        c.slot_index >= 100
+      )
+      .sort((a, b) => a.slot_index - b.slot_index)
+  }, [slotCompletions])
+
+  // Log a bonus workout — always a new record (unique slot_index per bonus)
+  const markBonusWorkout = useCallback(async (phase, weekNumber, profile, notes) => {
+    const existing = slotCompletions.filter(c =>
+      c.user_name === profile &&
+      c.phase === phase &&
+      c.week_number === weekNumber &&
+      c.slot_index >= 100
+    )
+    const nextIndex = 100 + existing.length
+    const todayStr = toDateStr(new Date())
+    const record = {
+      user_name: profile,
+      phase,
+      week_number: weekNumber,
+      slot_index: nextIndex,
+      session_type: 'bonus',
+      completed_date: todayStr,
+      notes: notes || null,
+    }
+
+    if (isSupabaseConfigured) {
+      await supabase.from('weekly_slot_completions').insert(record)
+      await supabase.from('workout_completions').upsert(
+        { user_name: profile, date: todayStr, session_type: 'bonus', phase, week_number: weekNumber },
+        { onConflict: 'user_name,date' }
+      )
+      await Promise.all([loadSlots(), load()])
+    } else {
+      const local = getLocalSlots()
+      local.push(record)
+      saveLocalSlots(local)
+      setSlotCompletions([...local])
+
+      const legacy = getLocal().filter(c => !(c.date === todayStr && c.user_name === profile))
+      legacy.push({ user_name: profile, date: todayStr, session_type: 'bonus', phase, week_number: weekNumber })
+      saveLocal(legacy)
+      setCompletions([...legacy])
+    }
+  }, [slotCompletions, loadSlots, load])
+
   return {
     completions,
     getState,
@@ -240,5 +292,7 @@ export function useWorkouts() {
     getSlotState,
     getSlotRecord,
     markSlotDone,
+    getBonusWorkouts,
+    markBonusWorkout,
   }
 }

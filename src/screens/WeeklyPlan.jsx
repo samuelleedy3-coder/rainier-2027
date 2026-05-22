@@ -174,6 +174,129 @@ function CompletionSheet({ slot, profile, onClose, onConfirm }) {
   )
 }
 
+// ── Bonus workout bottom sheet ────────────────────────────────────────────────
+
+function BonusSheet({ onClose, onConfirm }) {
+  const [text, setText] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [dragY, setDragY] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const dragStartY = useRef(0)
+
+  const onTouchStart = (e) => { dragStartY.current = e.touches[0].clientY; setDragging(true) }
+  const onTouchMove = (e) => { const delta = e.touches[0].clientY - dragStartY.current; if (delta > 0) setDragY(delta) }
+  const onTouchEnd = () => { setDragging(false); if (dragY > 120) { onClose() } else { setDragY(0) } }
+
+  const handleConfirm = async () => {
+    setSubmitting(true)
+    await onConfirm(text.trim() || null)
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end"
+      style={{ background: `rgba(0,0,0,${Math.max(0, 0.4 - dragY / 400)})` }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full rounded-t-3xl flex flex-col gap-4 px-6 pt-4"
+        style={{
+          background: '#FAF7F2',
+          maxHeight: '88dvh',
+          overflowY: 'auto',
+          paddingBottom: 'calc(2rem + env(safe-area-inset-bottom, 0px))',
+          transform: `translateY(${dragY}px)`,
+          transition: dragging ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Drag handle */}
+        <div
+          className="flex justify-center pt-1 pb-2 -mx-6 cursor-grab active:cursor-grabbing flex-shrink-0"
+          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+        >
+          <div className="w-12 h-1 rounded-full" style={{ background: '#E5DDD5' }} />
+        </div>
+
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <div className="px-3 py-1 rounded-full text-sm font-bold" style={{ background: '#EBF7F3', color: '#1D9E75', border: '1px solid #A8DDD0' }}>
+            ⚡ Bonus
+          </div>
+          <p className="font-bold text-lg" style={{ color: '#2C1A0E' }}>Extra Session</p>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold mb-2" style={{ color: '#2C1A0E' }}>What did you do?</p>
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder="e.g. 45 min spin class, extra stair laps, yoga…"
+            autoFocus
+            rows={3}
+            className="w-full rounded-xl p-3 text-sm resize-none focus:outline-none"
+            style={{ background: '#FFFFFF', border: '1px solid #E5DDD5', color: '#2C1A0E' }}
+          />
+        </div>
+
+        <button
+          onClick={handleConfirm}
+          disabled={submitting || !text.trim()}
+          className="w-full py-3.5 rounded-2xl font-bold text-sm active:scale-95 transition-all"
+          style={{
+            background: submitting || !text.trim() ? '#E5DDD5' : '#1D9E75',
+            color: submitting || !text.trim() ? '#B5A497' : '#FFFFFF',
+          }}
+        >
+          {submitting ? 'Logging…' : 'Log bonus session'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── Bonus card (at bottom of slot list) ───────────────────────────────────────
+
+function BonusCard({ bonusWorkouts, onAdd }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Already-logged bonus workouts */}
+      {bonusWorkouts.map((bw, i) => (
+        <div
+          key={bw.slot_index}
+          className="rounded-2xl border overflow-hidden"
+          style={{ background: '#FFFFFF', borderColor: '#A8DDD0', opacity: 0.85 }}
+        >
+          <div className="flex items-center justify-between px-4 pt-4 pb-3">
+            <div className="px-3 py-1 rounded-full text-xs font-bold" style={{ background: '#EBF7F3', color: '#1D9E75', border: '1px solid #A8DDD0' }}>
+              ⚡ Bonus {bonusWorkouts.length > 1 ? i + 1 : ''}
+            </div>
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold"
+              style={{ background: '#EBF7F3', color: '#1D9E75' }}
+            >
+              <span>✓</span><span>Done</span>
+            </div>
+          </div>
+          <div className="px-4 pb-4">
+            <p className="text-sm leading-relaxed" style={{ color: '#2C1A0E' }}>{bw.notes}</p>
+          </div>
+        </div>
+      ))}
+
+      {/* Add button */}
+      <button
+        onClick={onAdd}
+        className="w-full rounded-2xl border py-4 flex items-center justify-center gap-2 text-sm font-semibold active:scale-[0.98] transition-transform"
+        style={{ background: '#EBF7F3', borderColor: '#A8DDD0', borderStyle: 'dashed', color: '#1D9E75' }}
+      >
+        <span className="text-lg leading-none">+</span>
+        Add bonus session
+      </button>
+    </div>
+  )
+}
+
 // ── Individual slot card ──────────────────────────────────────────────────────
 
 function SlotCard({ slot, slotIndex, profile, phaseKey, weekNumber, workouts, onTap }) {
@@ -264,6 +387,7 @@ export default function WeeklyPlan({ profile, workouts }) {
   const [confetti, setConfetti] = useState(0)
   const [weekOffset, setWeekOffset] = useState(0)
   const [activeSheet, setActiveSheet] = useState(null)
+  const [bonusSheet, setBonusSheet] = useState(false)
 
   const now = new Date()
   const baseWeekStart = getWeekStart(now)
@@ -300,6 +424,14 @@ export default function WeeklyPlan({ profile, workouts }) {
     setConfetti(c => c + 1)
   }, [activeSheet, slots, phaseInfo, profile, workouts])
 
+  const handleBonusConfirm = useCallback(async (notes) => {
+    await workouts.markBonusWorkout(phaseInfo.key, phaseInfo.weekNumber, profile, notes)
+    setBonusSheet(false)
+    setConfetti(c => c + 1)
+  }, [phaseInfo, profile, workouts])
+
+  const bonusWorkouts = workouts.getBonusWorkouts(phaseInfo.key, phaseInfo.weekNumber, profile)
+
   return (
     <div className="screen-content px-4 pt-5 pb-4 flex flex-col gap-4">
       <Confetti trigger={confetti} />
@@ -310,6 +442,13 @@ export default function WeeklyPlan({ profile, workouts }) {
           profile={profile}
           onClose={() => setActiveSheet(null)}
           onConfirm={handleConfirm}
+        />,
+        document.body
+      )}
+      {bonusSheet && createPortal(
+        <BonusSheet
+          onClose={() => setBonusSheet(false)}
+          onConfirm={handleBonusConfirm}
         />,
         document.body
       )}
@@ -386,6 +525,9 @@ export default function WeeklyPlan({ profile, workouts }) {
           />
         ))}
       </div>
+
+      {/* Bonus sessions */}
+      <BonusCard bonusWorkouts={bonusWorkouts} onAdd={() => setBonusSheet(true)} />
 
       {/* Rest days footer */}
       <div
