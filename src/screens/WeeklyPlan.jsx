@@ -182,10 +182,26 @@ function BonusSheet({ onClose, onConfirm }) {
   const [dragY, setDragY] = useState(0)
   const [dragging, setDragging] = useState(false)
   const dragStartY = useRef(0)
+  const isDragging = useRef(false)
 
-  const onTouchStart = (e) => { dragStartY.current = e.touches[0].clientY; setDragging(true) }
-  const onTouchMove = (e) => { const delta = e.touches[0].clientY - dragStartY.current; if (delta > 0) setDragY(delta) }
-  const onTouchEnd = () => { setDragging(false); if (dragY > 120) { onClose() } else { setDragY(0) } }
+  // Attach drag to the whole sheet — but bail if touch starts inside the textarea
+  const onTouchStart = (e) => {
+    if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON') return
+    dragStartY.current = e.touches[0].clientY
+    isDragging.current = true
+    setDragging(true)
+  }
+  const onTouchMove = (e) => {
+    if (!isDragging.current) return
+    const delta = e.touches[0].clientY - dragStartY.current
+    if (delta > 0) setDragY(delta)
+  }
+  const onTouchEnd = () => {
+    if (!isDragging.current) return
+    isDragging.current = false
+    setDragging(false)
+    if (dragY > 80) { onClose() } else { setDragY(0) }
+  }
 
   const handleConfirm = async () => {
     setSubmitting(true)
@@ -209,13 +225,13 @@ function BonusSheet({ onClose, onConfirm }) {
           transition: dragging ? 'none' : 'transform 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
         }}
         onClick={e => e.stopPropagation()}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
       >
-        {/* Drag handle */}
-        <div
-          className="flex justify-center pt-1 pb-2 -mx-6 cursor-grab active:cursor-grabbing flex-shrink-0"
-          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
-        >
-          <div className="w-12 h-1 rounded-full" style={{ background: '#E5DDD5' }} />
+        {/* Drag handle — visual affordance */}
+        <div className="flex justify-center pt-1 pb-2 -mx-6 flex-shrink-0">
+          <div className="w-12 h-1.5 rounded-full" style={{ background: '#D5CEC8' }} />
         </div>
 
         {/* Header */}
